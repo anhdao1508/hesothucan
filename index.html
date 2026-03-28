@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ tính FCR – Hệ số chuyển hoá thức ăn chăn nuôi</title>
+  <meta name="description" content="Tính hệ số chuyển hoá thức ăn (Feed Conversion Ratio - FCR) trong chăn nuôi. Hỗ trợ gà, heo, bò, vịt, cá, tôm.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ═══════ RESET & BASE ═══════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f0fdf4 0%, #fefce8 50%, #f0fdf4 100%);
+      color: #1a1a1a;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ═══════ SCROLLBAR ═══════ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f0fdf4; }
+    ::-webkit-scrollbar-thumb { background: #86efac; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+
+    /* ═══════ INPUT SPINNER HIDE ═══════ */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+    /* ═══════ ANIMATIONS ═══════ */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes bounceGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-8px) rotate(2deg); }
+      75% { transform: translateY(4px) rotate(-2deg); }
+    }
+    @keyframes progressFill {
+      from { width: 0%; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    .anim-section {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+    .anim-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .anim-bounce { animation: bounceGentle 2s ease-in-out infinite; }
+    .anim-float { animation: float 4s ease-in-out infinite; }
+    .anim-scale-in { animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .anim-shake { animation: shake 0.4s ease-in-out; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+
+    /* ═══════ DECORATIVE BG ═══════ */
+    .bg-decor {
+      position: fixed; inset: 0;
+      overflow: hidden; pointer-events: none;
+      z-index: 0;
+    }
+    .bg-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+    }
+    .bg-blob-1 { top: -80px; left: -80px; width: 288px; height: 288px; background: #bbf7d0; opacity: 0.2; }
+    .bg-blob-2 { top: 33%; right: -128px; width: 384px; height: 384px; background: #fef08a; opacity: 0.15; }
+    .bg-blob-3 { bottom: 0; left: 25%; width: 320px; height: 320px; background: #86efac; opacity: 0.1; }
+    .bg-emoji {
+      position: absolute;
+      font-size: 2rem;
+      opacity: 0.1;
+    }
+    .bg-emoji-1 { top: 8%; left: 5%; }
+    .bg-emoji-2 { top: 15%; right: 8%; font-size: 1.75rem; }
+    .bg-emoji-3 { bottom: 20%; left: 10%; font-size: 1.75rem; }
+    .bg-emoji-4 { bottom: 35%; right: 5%; }
+
+    /* ═══════ LAYOUT ═══════ */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+    @media (min-width: 640px) {
+      .container { padding: 40px 16px 60px; }
+    }
+
+    /* ═══════ HEADER ═══════ */
+    .header { text-align: center; margin-bottom: 32px; }
+    @media (min-width: 640px) { .header { margin-bottom: 48px; } }
+    .animal-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 640px) { .animal-row { gap: 16px; } }
+    .animal-row span { display: inline-block; }
+    .animal-row .a1, .animal-row .a5 { font-size: 1.875rem; }
+    .animal-row .a2, .animal-row .a4 { font-size: 2.25rem; }
+    .animal-row .a3 { font-size: 2.75rem; }
+    @media (min-width: 640px) {
+      .animal-row .a1, .animal-row .a5 { font-size: 2.25rem; }
+      .animal-row .a2, .animal-row .a4 { font-size: 2.75rem; }
+      .animal-row .a3 { font-size: 3.25rem; }
+    }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #166534;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 640px) { .header h1 { font-size: 1.875rem; } }
+    @media (min-width: 768px) { .header h1 { font-size: 2.25rem; } }
+    .header h1 .gradient {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p {
+      font-size: 0.875rem;
+      color: rgba(21, 128, 61, 0.7);
+      max-width: 28rem;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+    @media (min-width: 640px) { .header p { font-size: 1rem; } }
+
+    /* ═══════ CARD BASE ═══════ */
+    .card {
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    @media (min-width: 640px) { .card { padding: 32px; } }
+    .card-glass {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(187, 247, 208, 0.5);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-white {
+      background: #fff;
+      border: 1px solid #dcfce7;
+      box-shadow: 0 10px 25px rgba(20, 83, 45, 0.05);
+    }
+    .card-yellow {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(254, 240, 138, 0.5);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-green-dark {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 10px 25px rgba(20, 83, 45, 0.1);
+      color: #fff;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .section-title .icon { font-size: 1.25rem; }
+    .section-title h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #166534;
+    }
+    @media (min-width: 640px) { .section-title h2 { font-size: 1.25rem; } }
+    .card-green-dark .section-title h2 { color: #fff; }
+
+    /* ═══════ FORMULA ═══════ */
+    .formula-box {
+      background: linear-gradient(90deg, #16a34a, #15803d);
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    @media (min-width: 640px) { .formula-box { padding: 20px 24px; } }
+    .formula-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #fff;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 640px) { .formula-inner { gap: 12px; } }
+    .formula-inner .fcr-label { font-weight: 700; font-size: 1.125rem; }
+    @media (min-width: 640px) { .formula-inner .fcr-label { font-size: 1.25rem; } }
+    .formula-inner .eq { font-size: 1.25rem; }
+    @media (min-width: 640px) { .formula-inner .eq { font-size: 1.5rem; } }
+    .formula-frac { display: flex; flex-direction: column; align-items: center; }
+    .formula-frac .num {
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(255,255,255,0.4);
+      padding-bottom: 4px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .formula-frac .den {
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding-top: 4px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    @media (min-width: 640px) {
+      .formula-frac .num, .formula-frac .den { font-size: 1rem; }
+    }
+    .formula-note {
+      font-size: 0.75rem;
+      color: rgba(21, 128, 61, 0.6);
+      margin-top: 12px;
+      text-align: center;
+    }
+    @media (min-width: 640px) { .formula-note { font-size: 0.8125rem; } }
+
+    /* ═══════ ANIMAL SELECTOR ═══════ */
+    .animal-selector { margin-bottom: 24px; }
+    .animal-selector > label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #166534;
+      margin-bottom: 12px;
+    }
+    .animal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .animal-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+    .animal-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid #e5e7eb;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+    .animal-btn:hover {
+      border-color: #86efac;
+      background: rgba(240, 253, 244, 0.5);
+    }
+    .animal-btn.active {
+      border-color: #22c55e;
+      background: #f0fdf4;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+      transform: scale(1.05);
+    }
+    .animal-btn .emoji {
+      font-size: 1.5rem;
+      transition: transform 0.3s ease;
+    }
+    @media (min-width: 640px) { .animal-btn .emoji { font-size: 1.875rem; } }
+    .animal-btn.active .emoji { transform: scale(1.1); }
+    .animal-btn .name {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #6b7280;
+    }
+    .animal-btn.active .name { color: #15803d; }
+    .animal-ref {
+      font-size: 0.75rem;
+      color: rgba(22, 163, 74, 0.5);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* ═══════ INPUTS ═══════ */
+    .input-group { margin-bottom: 16px; }
+    .input-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #166534;
+      margin-bottom: 6px;
+    }
+    .input-wrap {
+      position: relative;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 14px 56px 14px 16px;
+      border-radius: 12px;
+      border: 2px solid #bbf7d0;
+      outline: none;
+      transition: all 0.3s ease;
+      font-size: 1rem;
+      color: #1f2937;
+      background: rgba(240, 253, 244, 0.3);
+      font-family: inherit;
+    }
+    .input-wrap input::placeholder { color: #d1d5db; }
+    .input-wrap input:focus {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 4px rgba(220, 252, 231, 1);
+    }
+    .input-wrap .unit {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #16a34a;
+      background: #dcfce7;
+      padding: 2px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* ═══════ ERROR ═══════ */
+    .error-box {
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .error-box .icon { font-size: 1.125rem; }
+    .error-box p { font-size: 0.875rem; color: #dc2626; font-weight: 500; }
+
+    /* ═══════ BUTTONS ═══════ */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+    .btn-calc {
+      flex: 1;
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      color: #fff;
+      font-weight: 700;
+      padding: 14px 24px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.25);
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+    @media (min-width: 640px) {
+      .btn-calc { padding: 16px 24px; font-size: 1.125rem; }
+    }
+    .btn-calc:hover {
+      background: linear-gradient(90deg, #15803d, #16a34a);
+      box-shadow: 0 12px 28px rgba(22, 163, 74, 0.3);
+    }
+    .btn-calc:active { transform: scale(0.98); }
+    .btn-reset {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid #e5e7eb;
+      background: transparent;
+      color: #6b7280;
+      font-weight: 500;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      display: none;
+    }
+    @media (min-width: 640px) { .btn-reset { padding: 14px 20px; } }
+    .btn-reset.show { display: inline-flex; }
+    .btn-reset:hover {
+      border-color: #fca5a5;
+      color: #ef4444;
+      background: #fef2f2;
+    }
+
+    /* ═══════ RESULT ═══════ */
+    .result-card {
+      border-radius: 24px;
+      border: 2px solid;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    @media (min-width: 640px) { .result-card { padding: 32px; } }
+    .result-card.show { display: block; }
+    .result-card.good { border-color: #86efac; background: #f0fdf4; }
+    .result-card.average { border-color: #fde047; background: #fffbeb; }
+    .result-card.poor { border-color: #fca5a5; background: #fef2f2; }
+
+    .result-header { text-align: center; margin-bottom: 20px; }
+    .result-header .subtitle {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+    .result-value {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    @media (min-width: 640px) { .result-value { font-size: 3.75rem; } }
+    .result-card.good .result-value { color: #16a34a; }
+    .result-card.average .result-value { color: #d97706; }
+    .result-card.poor .result-value { color: #dc2626; }
+
+    .result-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .result-card.good .result-badge { background: #dcfce7; color: #15803d; }
+    .result-card.average .result-badge { background: #fef3c7; color: #92400e; }
+    .result-card.poor .result-badge { background: #fee2e2; color: #b91c1c; }
+
+    /* Progress bar */
+    .progress-section { margin-bottom: 20px; }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .progress-track {
+      height: 12px;
+      background: #fff;
+      border-radius: 9999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 1s ease-out;
+    }
+    .result-card.good .progress-fill { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .result-card.average .progress-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .result-card.poor .progress-fill { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .progress-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+    .progress-ticks .green { font-weight: 600; color: #16a34a; }
+    .progress-ticks .yellow { font-weight: 600; color: #d97706; }
+
+    /* Advice */
+    .advice-box {
+      background: rgba(255,255,255,0.6);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+    .advice-box .inner { display: flex; align-items: flex-start; gap: 8px; }
+    .advice-box .icon { font-size: 1.125rem; margin-top: 2px; }
+    .advice-box .label { font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 4px; }
+    .advice-box .text { font-size: 0.875rem; color: #4b5563; line-height: 1.7; }
+
+    /* Summary grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .summary-item {
+      background: rgba(255,255,255,0.6);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+    .summary-item .label { font-size: 0.75rem; color: #9ca3af; margin-bottom: 2px; }
+    .summary-item .value { font-size: 1.125rem; font-weight: 700; color: #374151; }
+    .summary-item .unit { font-size: 0.75rem; font-weight: 500; color: #9ca3af; }
+
+    /* ═══════ GUIDE ═══════ */
+    .guide-steps { display: flex; flex-direction: column; gap: 16px; }
+    .guide-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 4px 8px rgba(34, 197, 94, 0.2);
+    }
+    @media (min-width: 640px) {
+      .step-num { width: 48px; height: 48px; font-size: 1.125rem; }
+    }
+    .step-content { flex: 1; padding-top: 2px; }
+    .step-content h3 {
+      font-weight: 700;
+      color: #166534;
+      font-size: 0.875rem;
+      margin-bottom: 2px;
+    }
+    @media (min-width: 640px) { .step-content h3 { font-size: 1rem; } }
+    .step-content p {
+      font-size: 0.75rem;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+    @media (min-width: 640px) { .step-content p { font-size: 0.8125rem; } }
+
+    /* ═══════ EXAMPLES ═══════ */
+    .example-list { display: flex; flex-direction: column; gap: 12px; }
+    .example-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #f3f4f6;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: left;
+      font-family: inherit;
+    }
+    @media (min-width: 640px) {
+      .example-btn { gap: 16px; padding: 16px; }
+    }
+    .example-btn:hover {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .example-btn .emoji {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+    @media (min-width: 640px) { .example-btn .emoji { font-size: 1.875rem; } }
+    .example-btn:hover .emoji { transform: scale(1.1); }
+    .example-btn .info { flex: 1; min-width: 0; }
+    .example-btn .info .name { font-weight: 600; color: #374151; font-size: 0.875rem; }
+    @media (min-width: 640px) { .example-btn .info .name { font-size: 1rem; } }
+    .example-btn .info .detail {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .example-btn .try-label {
+      font-size: 0.75rem;
+      color: #22c55e;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: none;
+    }
+    @media (min-width: 640px) { .example-btn .try-label { display: inline; } }
+    .example-btn:hover .try-label { opacity: 1; }
+    .fcr-good { font-weight: 700; color: #16a34a; }
+    .fcr-avg { font-weight: 700; color: #d97706; }
+    .fcr-poor { font-weight: 700; color: #ef4444; }
+
+    /* ═══════ REFERENCE TABLE ═══════ */
+    .ref-table-wrap { overflow-x: auto; margin: 0 -8px; }
+    .ref-table {
+      width: 100%;
+      font-size: 0.875rem;
+      border-collapse: collapse;
+    }
+    .ref-table thead tr { border-bottom: 2px solid #dcfce7; }
+    .ref-table th {
+      padding: 10px 8px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .ref-table th:first-child { text-align: left; color: #166534; }
+    .ref-table th.th-green { color: #16a34a; }
+    .ref-table th.th-yellow { color: #d97706; }
+    .ref-table th.th-red { color: #ef4444; }
+    .ref-table tbody tr {
+      border-bottom: 1px solid #f3f4f6;
+      transition: background 0.2s ease;
+    }
+    .ref-table tbody tr:hover { background: rgba(240, 253, 244, 0.5); }
+    .ref-table td { padding: 10px 8px; }
+    .ref-table td:first-child { font-weight: 500; color: #374151; }
+    .ref-table td.td-green { text-align: center; color: #16a34a; font-weight: 600; }
+    .ref-table td.td-yellow { text-align: center; color: #d97706; font-weight: 600; }
+    .ref-table td.td-red { text-align: center; color: #ef4444; font-weight: 600; }
+
+    /* ═══════ TIPS ═══════ */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .tips-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .tip-item .icon { font-size: 1.125rem; flex-shrink: 0; }
+    .tip-item p { font-size: 0.875rem; color: #dcfce7; line-height: 1.6; }
+
+    /* ═══════ FOOTER ═══════ */
+    .footer {
+      text-align: center;
+      padding: 24px 0;
+      border-top: 1px solid rgba(187, 247, 208, 0.3);
+    }
+    .footer .emojis {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+    .footer .main-text {
+      font-size: 0.75rem;
+      color: rgba(21, 128, 61, 0.5);
+      font-weight: 500;
+    }
+    @media (min-width: 640px) { .footer .main-text { font-size: 0.8125rem; } }
+    .footer .sub-text {
+      font-size: 0.75rem;
+      color: rgba(21, 128, 61, 0.3);
+      margin-top: 4px;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Decorative background -->
+  <div class="bg-decor">
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+    <div class="bg-blob bg-blob-3"></div>
+    <span class="bg-emoji bg-emoji-1 anim-float">🌾</span>
+    <span class="bg-emoji bg-emoji-2 anim-float delay-2">🌿</span>
+    <span class="bg-emoji bg-emoji-3 anim-float delay-4">🌽</span>
+    <span class="bg-emoji bg-emoji-4 anim-float delay-3">🌱</span>
+  </div>
+
+  <div class="container">
+
+    <!-- ═══════ HEADER ═══════ -->
+    <div class="anim-section" data-delay="0">
+      <header class="header">
+        <div class="animal-row">
+          <span class="a1 anim-bounce delay-1">🐔</span>
+          <span class="a2 anim-bounce delay-2">🐖</span>
+          <span class="a3 anim-bounce">🐄</span>
+          <span class="a4 anim-bounce delay-3">🦆</span>
+          <span class="a5 anim-bounce delay-4">🐟</span>
+        </div>
+        <h1>
+          Công cụ tính hệ số<br>
+          <span class="gradient">chuyển hoá thức ăn (FCR)</span>
+        </h1>
+        <p>Feed Conversion Ratio – Đánh giá hiệu quả sử dụng thức ăn trong chăn nuôi một cách nhanh chóng và chính xác.</p>
+      </header>
+    </div>
+
+    <!-- ═══════ FORMULA ═══════ -->
+    <div class="anim-section" data-delay="100">
+      <div class="card card-glass">
+        <div class="section-title">
+          <span class="icon">📐</span>
+          <h2>Công thức tính FCR</h2>
+        </div>
+        <div class="formula-box">
+          <div class="formula-inner">
+            <span class="fcr-label">FCR</span>
+            <span class="eq">=</span>
+            <div class="formula-frac">
+              <span class="num">Lượng thức ăn tiêu thụ (kg)</span>
+              <span class="den">Khối lượng tăng trọng (kg)</span>
+            </div>
+          </div>
+        </div>
+        <p class="formula-note">
+          FCR càng <strong>thấp</strong> → hiệu quả chuyển hoá thức ăn càng <strong>cao</strong> → tiết kiệm chi phí hơn 💰
+        </p>
+      </div>
+    </div>
+
+    <!-- ═══════ CALCULATOR ═══════ -->
+    <div class="anim-section" data-delay="200">
+      <div class="card card-white" id="calculatorCard">
+        <!-- Animal selector -->
+        <div class="animal-selector">
+          <label>🐾 Chọn loại vật nuôi</label>
+          <div class="animal-grid" id="animalGrid"></div>
+          <p class="animal-ref" id="animalRef"></p>
+        </div>
+
+        <!-- Inputs -->
+        <div class="input-group">
+          <label for="feedInput">🌾 Lượng thức ăn tiêu thụ</label>
+          <div class="input-wrap">
+            <input type="number" id="feedInput" step="any" min="0" placeholder="Ví dụ: 3.0">
+            <span class="unit">kg</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="weightInput">📈 Khối lượng tăng trọng</label>
+          <div class="input-wrap">
+            <input type="number" id="weightInput" step="any" min="0" placeholder="Ví dụ: 1.5">
+            <span class="unit">kg</span>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div class="error-box" id="errorBox" style="display:none;">
+          <span class="icon">⚠️</span>
+          <p id="errorText"></p>
+        </div>
+
+        <!-- Buttons -->
+        <div class="btn-row">
+          <button class="btn-calc" id="btnCalc" onclick="calculate()">🧮 Tính toán FCR</button>
+          <button class="btn-reset" id="btnReset" onclick="resetForm()">↺ Xoá</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ RESULT ═══════ -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <p class="subtitle" id="resultSubtitle"></p>
+        <div class="result-value" id="resultValue"></div>
+        <span class="result-badge" id="resultBadge"></span>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-section">
+        <div class="progress-labels">
+          <span>Hiệu quả cao</span>
+          <span>Hiệu quả thấp</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="progress-ticks" id="progressTicks"></div>
+      </div>
+
+      <!-- Advice -->
+      <div class="advice-box">
+        <div class="inner">
+          <span class="icon">💡</span>
+          <div>
+            <p class="label">Nhận xét</p>
+            <p class="text" id="adviceText"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-grid">
+        <div class="summary-item">
+          <p class="label">Thức ăn</p>
+          <p class="value"><span id="sumFeed"></span> <span class="unit">kg</span></p>
+        </div>
+        <div class="summary-item">
+          <p class="label">Tăng trọng</p>
+          <p class="value"><span id="sumWeight"></span> <span class="unit">kg</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ GUIDE ═══════ -->
+    <div class="anim-section" data-delay="300">
+      <div class="card card-glass">
+        <div class="section-title">
+          <span class="icon">📖</span>
+          <h2>Hướng dẫn sử dụng</h2>
+        </div>
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h3>🐾 Chọn vật nuôi</h3>
+              <p>Chọn loại vật nuôi bạn đang nuôi để so sánh FCR với mức chuẩn.</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h3>✏️ Nhập dữ liệu</h3>
+              <p>Điền tổng lượng thức ăn tiêu thụ và tổng khối lượng tăng trọng (kg).</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h3>📊 Xem kết quả</h3>
+              <p>Nhấn "Tính toán FCR" – kết quả hiển thị ngay với đánh giá chi tiết.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ EXAMPLES ═══════ -->
+    <div class="anim-section" data-delay="400">
+      <div class="card card-yellow">
+        <div class="section-title">
+          <span class="icon">📋</span>
+          <h2>Ví dụ minh hoạ thực tế</h2>
+        </div>
+        <div class="example-list" id="exampleList"></div>
+      </div>
+    </div>
+
+    <!-- ═══════ FCR TABLE ═══════ -->
+    <div class="anim-section" data-delay="500">
+      <div class="card card-glass">
+        <div class="section-title">
+          <span class="icon">📊</span>
+          <h2>Bảng FCR tham chiếu</h2>
+        </div>
+        <div class="ref-table-wrap">
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Vật nuôi</th>
+                <th class="th-green">🟢 Tốt</th>
+                <th class="th-yellow">🟡 TB</th>
+                <th class="th-red">🔴 Cao</th>
+              </tr>
+            </thead>
+            <tbody id="refTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ TIPS ═══════ -->
+    <div class="anim-section" data-delay="600">
+      <div class="card card-green-dark">
+        <div class="section-title">
+          <span class="icon">💡</span>
+          <h2>Mẹo giảm FCR hiệu quả</h2>
+        </div>
+        <div class="tips-grid">
+          <div class="tip-item">
+            <span class="icon">🥗</span>
+            <p>Sử dụng thức ăn chất lượng cao, đúng giai đoạn phát triển</p>
+          </div>
+          <div class="tip-item">
+            <span class="icon">🏠</span>
+            <p>Đảm bảo chuồng trại thông thoáng, hạn chế stress</p>
+          </div>
+          <div class="tip-item">
+            <span class="icon">💉</span>
+            <p>Phòng bệnh chủ động, tiêm phòng đầy đủ</p>
+          </div>
+          <div class="tip-item">
+            <span class="icon">💧</span>
+            <p>Cung cấp nước sạch đầy đủ, nhiệt độ phù hợp</p>
+          </div>
+          <div class="tip-item">
+            <span class="icon">⏰</span>
+            <p>Cho ăn đúng giờ, đúng lượng, hạn chế lãng phí</p>
+          </div>
+          <div class="tip-item">
+            <span class="icon">📝</span>
+            <p>Ghi chép, theo dõi FCR thường xuyên để điều chỉnh</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ FOOTER ═══════ -->
+    <div class="anim-section" data-delay="700">
+      <footer class="footer">
+        <div class="emojis">
+          <span>🌾</span><span>🐔</span><span>🌿</span><span>🐖</span><span>🌽</span>
+        </div>
+        <p class="main-text">Công cụ tính FCR – Hỗ trợ người chăn nuôi Việt Nam</p>
+        <p class="sub-text">Dữ liệu FCR tham chiếu mang tính chất tham khảo. Kết quả thực tế phụ thuộc giống, điều kiện nuôi và nhiều yếu tố khác.</p>
+      </footer>
+    </div>
+
+  </div><!-- /.container -->
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA
+   ═══════════════════════════════════════════════ */
+const ANIMALS = [
+  { id: "chicken", emoji: "🐔", name: "Gà",  idealFCR: [1.6, 2.0], placeholders: ["3.0", "1.5"] },
+  { id: "pig",     emoji: "🐖", name: "Heo", idealFCR: [2.5, 3.5], placeholders: ["250", "100"] },
+  { id: "cow",     emoji: "🐄", name: "Bò",  idealFCR: [5.0, 8.0], placeholders: ["1200", "500"] },
+  { id: "duck",    emoji: "🦆", name: "Vịt", idealFCR: [2.2, 2.8], placeholders: ["4.0", "1.6"] },
+  { id: "fish",    emoji: "🐟", name: "Cá",  idealFCR: [1.2, 1.8], placeholders: ["2.4", "1.5"] },
+  { id: "shrimp",  emoji: "🦐", name: "Tôm", idealFCR: [1.3, 1.8], placeholders: ["1.8", "1.0"] },
+];
+
+const EXAMPLES = [
+  { emoji: "🐔", name: "Gà thịt",  feed: 3.0,  gain: 1.5,  fcr: 2.0, status: "good",    animalId: "chicken" },
+  { emoji: "🐖", name: "Heo thịt", feed: 300,   gain: 100,  fcr: 3.0, status: "average", animalId: "pig" },
+  { emoji: "🐄", name: "Bò thịt",  feed: 4000,  gain: 500,  fcr: 8.0, status: "average", animalId: "cow" },
+  { emoji: "🐟", name: "Cá tra",   feed: 2.4,   gain: 1.5,  fcr: 1.6, status: "average", animalId: "fish" },
+];
+
+let selectedAnimal = "chicken";
+
+/* ═══════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════ */
+document.addEventListener("DOMContentLoaded", function() {
+  renderAnimalGrid();
+  renderExamples();
+  renderRefTable();
+  updatePlaceholders();
+  observeSections();
+
+  // Enter key to calculate
+  document.getElementById("feedInput").addEventListener("keydown", function(e) { if(e.key==="Enter") calculate(); });
+  document.getElementById("weightInput").addEventListener("keydown", function(e) { if(e.key==="Enter") calculate(); });
+
+  // Clear error on input
+  document.getElementById("feedInput").addEventListener("input", clearError);
+  document.getElementById("weightInput").addEventListener("input", clearError);
+});
+
+/* ═══════════════════════════════════════════════
+   RENDER: Animal Grid
+   ═══════════════════════════════════════════════ */
+function renderAnimalGrid() {
+  var grid = document.getElementById("animalGrid");
+  grid.innerHTML = "";
+  ANIMALS.forEach(function(a) {
+    var btn = document.createElement("button");
+    btn.className = "animal-btn" + (a.id === selectedAnimal ? " active" : "");
+    btn.setAttribute("data-id", a.id);
+    btn.innerHTML = '<span class="emoji">' + a.emoji + '</span><span class="name">' + a.name + '</span>';
+    btn.onclick = function() { selectAnimal(a.id); };
+    grid.appendChild(btn);
+  });
+  updateAnimalRef();
+}
+
+function selectAnimal(id) {
+  selectedAnimal = id;
+  // Update active state
+  document.querySelectorAll(".animal-btn").forEach(function(btn) {
+    btn.classList.toggle("active", btn.getAttribute("data-id") === id);
+  });
+  updateAnimalRef();
+  updatePlaceholders();
+  hideResult();
+  clearError();
+}
+
+function updateAnimalRef() {
+  var a = getAnimal(selectedAnimal);
+  document.getElementById("animalRef").innerHTML =
+    'FCR tham chiếu cho ' + a.name + ': <strong>' + a.idealFCR[0] + ' – ' + a.idealFCR[1] + '</strong>';
+}
+
+function updatePlaceholders() {
+  var a = getAnimal(selectedAnimal);
+  document.getElementById("feedInput").placeholder = "Ví dụ: " + a.placeholders[0];
+  document.getElementById("weightInput").placeholder = "Ví dụ: " + a.placeholders[1];
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER: Examples
+   ═══════════════════════════════════════════════ */
+function renderExamples() {
+  var list = document.getElementById("exampleList");
+  list.innerHTML = "";
+  EXAMPLES.forEach(function(ex) {
+    var btn = document.createElement("button");
+    btn.className = "example-btn";
+    var statusClass = ex.status === "good" ? "fcr-good" : ex.status === "average" ? "fcr-avg" : "fcr-poor";
+    btn.innerHTML =
+      '<span class="emoji">' + ex.emoji + '</span>' +
+      '<div class="info">' +
+        '<p class="name">' + ex.name + '</p>' +
+        '<p class="detail">Ăn ' + ex.feed + ' kg → Tăng ' + ex.gain + ' kg → <span class="' + statusClass + '">FCR = ' + ex.fcr.toFixed(1) + '</span></p>' +
+      '</div>' +
+      '<span class="try-label">Thử ngay →</span>';
+    btn.onclick = function() { loadExample(ex); };
+    list.appendChild(btn);
+  });
+}
+
+function loadExample(ex) {
+  selectAnimal(ex.animalId);
+  document.getElementById("feedInput").value = ex.feed;
+  document.getElementById("weightInput").value = ex.gain;
+  hideResult();
+  clearError();
+  // Scroll to calculator
+  document.getElementById("calculatorCard").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER: Ref Table
+   ═══════════════════════════════════════════════ */
+function renderRefTable() {
+  var tbody = document.getElementById("refTableBody");
+  tbody.innerHTML = "";
+  ANIMALS.forEach(function(a) {
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><span style="margin-right:6px">' + a.emoji + '</span>' + a.name + '</td>' +
+      '<td class="td-green">≤ ' + a.idealFCR[0] + '</td>' +
+      '<td class="td-yellow">' + a.idealFCR[0] + ' – ' + a.idealFCR[1] + '</td>' +
+      '<td class="td-red">&gt; ' + a.idealFCR[1] + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   CALCULATE
+   ═══════════════════════════════════════════════ */
+function calculate() {
+  clearError();
+  hideResult();
+
+  var feedStr = document.getElementById("feedInput").value.trim();
+  var weightStr = document.getElementById("weightInput").value.trim();
+
+  // Validation
+  if (!feedStr || !weightStr) {
+    showError("Vui lòng nhập đầy đủ thông tin.");
+    return;
+  }
+
+  var feed = parseFloat(feedStr);
+  var weight = parseFloat(weightStr);
+
+  if (isNaN(feed) || isNaN(weight)) {
+    showError("Giá trị nhập phải là số hợp lệ.");
+    return;
+  }
+  if (feed <= 0 || weight <= 0) {
+    showError("Giá trị phải lớn hơn 0.");
+    return;
+  }
+  if (weight > feed) {
+    showError("Khối lượng tăng trọng thường nhỏ hơn lượng thức ăn. Vui lòng kiểm tra lại.");
+    return;
+  }
+
+  var fcr = Math.round((feed / weight) * 100) / 100;
+  var animal = getAnimal(selectedAnimal);
+  var rating = getRating(fcr, animal);
+
+  // Show reset button
+  document.getElementById("btnReset").classList.add("show");
+
+  // Delay for effect
+  setTimeout(function() {
+    showResult(fcr, rating, animal, feed, weight);
+  }, 300);
+}
+
+function getRating(fcr, animal) {
+  var low = animal.idealFCR[0];
+  var high = animal.idealFCR[1];
+
+  if (fcr <= low) {
+    return {
+      type: "good",
+      label: "Rất tốt",
+      emoji: "🟢",
+      advice: "FCR xuất sắc! Đàn " + animal.name.toLowerCase() + " đang chuyển hoá thức ăn rất hiệu quả. Tiếp tục duy trì chế độ dinh dưỡng hiện tại."
+    };
+  }
+  if (fcr <= high) {
+    return {
+      type: "average",
+      label: "Trung bình",
+      emoji: "🟡",
+      advice: "FCR ở mức chấp nhận được cho " + animal.name.toLowerCase() + ". Có thể cải thiện bằng cách tối ưu khẩu phần ăn và điều kiện nuôi."
+    };
+  }
+  return {
+    type: "poor",
+    label: "Chưa hiệu quả",
+    emoji: "🔴",
+    advice: "FCR cao hơn mức khuyến nghị cho " + animal.name.toLowerCase() + ". Cần xem xét lại chất lượng thức ăn, sức khoẻ đàn vật nuôi và điều kiện chuồng trại."
+  };
+}
+
+function showResult(fcr, rating, animal, feed, weight) {
+  var card = document.getElementById("resultCard");
+
+  // Remove old classes, add new
+  card.className = "result-card show anim-scale-in " + rating.type;
+
+  // Header
+  document.getElementById("resultSubtitle").textContent = "Kết quả FCR cho " + animal.emoji + " " + animal.name;
+  document.getElementById("resultValue").textContent = fcr.toFixed(2);
+  document.getElementById("resultBadge").innerHTML = rating.emoji + " " + rating.label;
+
+  // Progress bar
+  var maxVal = animal.idealFCR[1] * 1.5;
+  var pct = Math.min(Math.max((fcr / maxVal) * 100, 8), 100);
+  var fill = document.getElementById("progressFill");
+  fill.style.width = "0%";
+  setTimeout(function() { fill.style.width = pct + "%"; }, 50);
+
+  // Ticks
+  document.getElementById("progressTicks").innerHTML =
+    '<span>0</span>' +
+    '<span class="green">' + animal.idealFCR[0] + '</span>' +
+    '<span class="yellow">' + animal.idealFCR[1] + '</span>' +
+    '<span>' + maxVal.toFixed(1) + '</span>';
+
+  // Advice
+  document.getElementById("adviceText").textContent = rating.advice;
+
+  // Summary
+  document.getElementById("sumFeed").textContent = feed.toLocaleString("vi-VN");
+  document.getElementById("sumWeight").textContent = weight.toLocaleString("vi-VN");
+
+  // Scroll
+  setTimeout(function() {
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 100);
+}
+
+function hideResult() {
+  var card = document.getElementById("resultCard");
+  card.classList.remove("show");
+  card.style.display = "none";
+  // Reset for next show
+  setTimeout(function() { card.style.display = ""; }, 50);
+}
+
+/* ═══════════════════════════════════════════════
+   ERROR
+   ═══════════════════════════════════════════════ */
+function showError(msg) {
+  var box = document.getElementById("errorBox");
+  document.getElementById("errorText").textContent = msg;
+  box.style.display = "flex";
+  box.classList.add("anim-shake");
+  setTimeout(function() { box.classList.remove("anim-shake"); }, 500);
+}
+
+function clearError() {
+  document.getElementById("errorBox").style.display = "none";
+}
+
+/* ═══════════════════════════════════════════════
+   RESET
+   ═══════════════════════════════════════════════ */
+function resetForm() {
+  document.getElementById("feedInput").value = "";
+  document.getElementById("weightInput").value = "";
+  hideResult();
+  clearError();
+  document.getElementById("btnReset").classList.remove("show");
+  document.getElementById("feedInput").focus();
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════ */
+function getAnimal(id) {
+  for (var i = 0; i < ANIMALS.length; i++) {
+    if (ANIMALS[i].id === id) return ANIMALS[i];
+  }
+  return ANIMALS[0];
+}
+
+/* ═══════════════════════════════════════════════
+   INTERSECTION OBSERVER (scroll animations)
+   ═══════════════════════════════════════════════ */
+function observeSections() {
+  var sections = document.querySelectorAll(".anim-section");
+
+  if (!("IntersectionObserver" in window)) {
+    // Fallback: show all
+    sections.forEach(function(s) { s.classList.add("visible"); });
+    return;
+  }
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        var delay = parseInt(entry.target.getAttribute("data-delay") || "0");
+        setTimeout(function() {
+          entry.target.classList.add("visible");
+        }, delay);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  sections.forEach(function(s) { observer.observe(s); });
+}
+</script>
+
+</body>
+</html>
